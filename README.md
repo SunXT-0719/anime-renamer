@@ -43,11 +43,12 @@ python scripts/anime_renamer.py /vol1/1000/Anime --dry-run
 # 2. 确认无误后执行
 python scripts/anime_renamer.py /vol1/1000/Anime
 
-# 3. 合并物语系列第二季
-python scripts/anime_renamer.py /vol1/1000/Anime --merge-monogatari-s2
-
-# 4. 清理误判的编码标签
+# 3. 清理误判的编码标签
 python scripts/anime_renamer.py /vol1/1000/Anime --cleanup-markers
+
+# 4. 合并物语系列第二季（独立脚本）
+python scripts/monogatari_s2_merge.py /vol1/1000/Anime --dry-run
+python scripts/monogatari_s2_merge.py /vol1/1000/Anime
 ```
 
 ## 算法
@@ -126,10 +127,55 @@ S02E21-26: 恋物語 Hitagi End
 
 ```
 anime-renamer/
-├── SKILL.md                    # Claude Code Skill 定义
-├── README.md                   # 本文件
+├── SKILL.md                         # Claude Code Skill 定义
+├── README.md                        # 本文件
 └── scripts/
-    └── anime_renamer.py        # 主脚本
+    ├── anime_renamer.py             # 主脚本：通用 Scheme A 重命名
+    └── monogatari_s2_merge.py       # 独立脚本：物语系列第二季合并
+```
+
+## 独立脚本说明
+
+### `monogatari_s2_merge.py` — 物语系列第二季合并
+
+物语系列第二季的特殊性在于：5 个篇章（猫白/倾/囮/鬼/恋）各自以独立子目录
+存放，需要按播出顺序合并到一个文件夹，并为每个文件标注所属篇章。
+
+此脚本不依赖主程序，可独立运行：
+
+```bash
+python scripts/monogatari_s2_merge.py /path/to/Anime --dry-run
+python scripts/monogatari_s2_merge.py /path/to/Anime
+```
+
+**工作原理**：
+
+1. 读取 `物语系列 第二季合集/` 下的 5 个子目录
+2. 识别每个篇章的正片和总集篇（Recap 文件）
+3. 按播出顺序连续编号（S02E01-S02E26）
+4. 正片格式：`物语系列 S2 - S02E01 猫物语(白).mkv`
+5. 总集篇额外标注：`物语系列 S2 - S02E06 猫物语(白) 总集篇.mkv`
+6. 清理空的旧子目录
+
+**为什么独立？** 物语系列的篇章合并是一个**数据库重构**操作（子目录→单目录，
+重新编号），与通用的"提取集号→重命名"逻辑完全不同。将其分离可以：
+- 保持主脚本的简洁性（只处理通用情况）
+- 允许在合并后单独运行主脚本做二次标准化
+- 其他类似需求（如 Fate 系列合并）可以参照此脚本编写
+
+**扩展：添加新的系列合并**
+
+如需处理其他按篇章分割的系列，可复制此脚本并修改以下常量：
+
+```python
+CHAPTERS = [
+    ('篇章名1', 正片集数, recap编号或None),
+    ('篇章名2', 正片集数, recap编号或None),
+    ...
+]
+
+OLD_DIR_NAME = '源文件夹名'
+NEW_DIR_NAME = '目标文件夹名'
 ```
 
 ## 注意事项

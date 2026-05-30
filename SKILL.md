@@ -70,25 +70,33 @@ python scripts/anime_renamer.py /path/to/Anime --cleanup-markers
 ### Special: Monogatari Series S2 merge
 
 The Monogatari Series Second Season is typically stored as separate
-sub-chapters under `物语系列 第二季合集/`. Use the merge command to
-combine them in broadcast order:
+sub-chapters under `物语系列 第二季合集/`. Use the **separate** merge script
+(`scripts/monogatari_s2_merge.py`) to combine them in broadcast order.
+This is a special-case tool not bundled into the main renamer — run it
+before the standard rename pass:
 
 ```bash
-python scripts/anime_renamer.py /path/to/Anime --merge-monogatari-s2
+# Step 1: Merge chapters
+python scripts/monogatari_s2_merge.py /path/to/Anime --dry-run
+python scripts/monogatari_s2_merge.py /path/to/Anime
+
+# Step 2: Then run the standard renamer
+python scripts/anime_renamer.py /path/to/Anime --dry-run
+python scripts/anime_renamer.py /path/to/Anime
 ```
 
-**Broadcast order mapping:**
+**Broadcast order mapping (26 episodes):**
 
-| Episodes | Chapter | Type |
-|----------|---------|------|
-| S02E01-05 | 猫物语(白) | Main |
+| Episodes | Chapter | Notes |
+|----------|---------|-------|
+| S02E01-05 | 猫物语(白) | 正片, includes Recap at E06 |
 | S02E06 | 猫物语(白) 总集篇 | Recap |
-| S02E07-10 | 倾物语 | Main |
+| S02E07-10 | 倾物语 | 正片 |
 | S02E11 | 倾物语 总集篇 | Recap |
-| S02E12-15 | 囮物语 | Main |
+| S02E12-15 | 囮物语 | 正片 |
 | S02E16 | 囮物语 总集篇 | Recap |
-| S02E17-20 | 鬼物语 | Main |
-| S02E21-26 | 恋物语 | Main |
+| S02E17-20 | 鬼物语 | 正片 |
+| S02E21-26 | 恋物语 | 正片 |
 
 ## Episode number detection
 

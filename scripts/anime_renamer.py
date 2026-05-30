@@ -19,7 +19,6 @@ Features:
   - Skips specified RSS-managed folders
 
 Author: SunXT
-Date:   2026-05-30
 """
 
 import os
@@ -630,123 +629,7 @@ def process_all(anime_dir, skip_folders=None, dry_run=True):
 
 
 # ═══════════════════════════════════════════════════════════
-# MONOGATARI S2 MERGE (special case)
-# ═══════════════════════════════════════════════════════════
-
-MONOGATARI_S2_CHAPTERS = [
-    ('猫物语(白)', 5, 1),   # 正片 01-05, Recap 01
-    ('倾物语',     4, 2),   # 正片 01-04, Recap 02
-    ('囮物语',     4, 3),   # 正片 01-04, Recap 03
-    ('鬼物语',     4, None), # 正片 01-04, no recap
-    ('恋物语',     6, None), # 正片 01-06, no recap
-]
-
-
-def merge_monogatari_s2(anime_dir, dry_run=True):
-    """Merge Monogatari Series Second Season sub-chapters into one folder.
-
-    Broadcast order (2013):
-      S02E01-05: 猫物語(白) Tsubasa Tiger
-      S02E06:    猫物語(白) Recap → 总集篇
-      S02E07-10: 傾物語 Mayoi Jiangshi
-      S02E11:    傾物語 Recap → 总集篇
-      S02E12-15: 囮物語 Nadeko Medusa
-      S02E16:    囮物語 Recap → 总集篇
-      S02E17-20: 鬼物語 Shinobu Time
-      S02E21-26: 恋物語 Hitagi End
-
-    Total: 26 episodes (23 main + 3 recap)
-
-    Output format: 物语系列 S2 - S02E01 猫物语(白).mkv
-    """
-    old_dir = os.path.join(anime_dir, '物语系列 第二季合集')
-    new_dir = os.path.join(anime_dir, '物语系列 S2')
-
-    if not os.path.isdir(old_dir):
-        print(f'源目录不存在: {old_dir}')
-        return 0
-
-    if dry_run:
-        print(f'[DRY RUN] 将合并物语系列第二季 → {new_dir}')
-        print(f'[DRY RUN] 源: {old_dir}')
-
-    if not dry_run:
-        os.makedirs(new_dir, exist_ok=True)
-
-    absolute_ep = 0
-    moved = 0
-
-    for chapter_name, normal_count, recap_num in MONOGATARI_S2_CHAPTERS:
-        src_dir = os.path.join(old_dir, f'物语系列 {chapter_name}')
-        if not os.path.isdir(src_dir):
-            print(f'  ⚠️ 目录不存在: {src_dir}')
-            continue
-
-        all_files = sorted(os.listdir(src_dir))
-        normal_files = {}
-        recap_files = []
-
-        for fname in all_files:
-            src_path = os.path.join(src_dir, fname)
-            if not os.path.isfile(src_path):
-                continue
-
-            # Identify recap files
-            if re.search(r'Recap\s*0?(\d+)', fname):
-                recap_files.append(fname)
-                continue
-
-            # Identify normal episodes
-            ep_match = re.search(r'\b0?(\d+)\b', fname)
-            if ep_match:
-                ep_num = int(ep_match.group(1))
-                if ep_num <= normal_count:
-                    normal_files.setdefault(ep_num, []).append(fname)
-                    continue
-
-        # Process normal episodes in order
-        for ep_num in sorted(normal_files.keys()):
-            absolute_ep += 1
-            for fname in sorted(normal_files[ep_num]):
-                ext = os.path.splitext(fname)[1]
-                new_name = f'物语系列 S2 - S02E{absolute_ep:02d} {chapter_name}{ext}'
-                if dry_run:
-                    print(f'  EP{ep_num:02d} → S02E{absolute_ep:02d}: {new_name}')
-                else:
-                    src = os.path.join(src_dir, fname)
-                    dst = os.path.join(new_dir, new_name)
-                    os.rename(src, dst)
-                moved += 1
-
-        # Process recap as last episode of the chapter
-        if recap_num is not None and recap_files:
-            absolute_ep += 1
-            for fname in sorted(recap_files):
-                ext = os.path.splitext(fname)[1]
-                new_name = f'物语系列 S2 - S02E{absolute_ep:02d} {chapter_name} 总集篇{ext}'
-                if dry_run:
-                    print(f'  Recap → S02E{absolute_ep:02d}: {new_name}')
-                else:
-                    src = os.path.join(src_dir, fname)
-                    dst = os.path.join(new_dir, new_name)
-                    os.rename(src, dst)
-                moved += 1
-
-    if not dry_run:
-        # Clean up empty directories
-        for chapter_name, _, _ in MONOGATARI_S2_CHAPTERS:
-            src_dir = os.path.join(old_dir, f'物语系列 {chapter_name}')
-            if os.path.isdir(src_dir) and not os.listdir(src_dir):
-                os.rmdir(src_dir)
-        if os.path.isdir(old_dir) and not os.listdir(old_dir):
-            os.rmdir(old_dir)
-
-    return moved
-
-
-# ═══════════════════════════════════════════════════════════
-# CLEANUP: Remove false version markers added by overzealous
-# detection (x265, HEVC-10bit, etc.)
+# CLEANUP: Remove false version markers
 # ═══════════════════════════════════════════════════════════
 
 FALSE_MARKERS = ['.x265.', '.x264.', '.HEVC-10bit.', '.AVC-8bit.',
@@ -796,17 +679,12 @@ Examples:
   # Execute renaming
   python anime_renamer.py /vol1/1000/Anime
 
-  # Merge Monogatari S2 sub-chapters
-  python anime_renamer.py /vol1/1000/Anime --merge-monogatari-s2
-
   # Clean up false version markers from a previous run
   python anime_renamer.py /vol1/1000/Anime --cleanup-markers
 ''')
     parser.add_argument('anime_dir', help='Path to Anime directory')
     parser.add_argument('--dry-run', action='store_true',
                         help='Preview changes without executing')
-    parser.add_argument('--merge-monogatari-s2', action='store_true',
-                        help='Merge Monogatari S2 sub-chapters')
     parser.add_argument('--cleanup-markers', action='store_true',
                         help='Remove false version markers')
     parser.add_argument('--skip', nargs='*', default=[],
@@ -820,13 +698,6 @@ Examples:
         sys.exit(1)
 
     skip_folders = SKIP_FOLDERS | set(args.skip)
-
-    if args.merge_monogatari_s2:
-        # Monogatari S2 special merge
-        moved = merge_monogatari_s2(anime_dir, dry_run=args.dry_run)
-        mode = 'DRY RUN' if args.dry_run else '执行'
-        print(f'\n{mode}完成: {moved} 个文件')
-        return
 
     if args.cleanup_markers:
         # Cleanup pass
