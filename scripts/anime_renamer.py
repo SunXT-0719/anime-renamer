@@ -18,7 +18,7 @@ Features:
   - Dry-run mode for preview before execution
   - Skips specified RSS-managed folders
 
-Author: Claude Code + SunXT
+Author: SunXT
 Date:   2026-05-30
 """
 

@@ -1,6 +1,6 @@
 # Anime Renamer
 
-将混乱的动漫文件名标准化为 Emby/Jellyfin/Plex 兼容的 **Scheme A** 格式。
+将混乱的动漫文件名标准化为 Emby/Jellyfin/Plex 兼容的标准化格式。
 
 ## 功能
 
